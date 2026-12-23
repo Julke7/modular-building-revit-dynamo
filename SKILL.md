@@ -1,16 +1,16 @@
 ---
 name: eimc-revit-dynamo
-description: 用于 EI-MC 模块化箱体（高效工业化混凝土模块化多层建筑，含 MC-R05 类 30+180+30 模壳/后浇芯墙板）的 Revit + Dynamo 自动化：根据 settings.json 生成六片预制混凝土板（底板 P01、顶板 P02、前/后长墙 P03/P04、左/右短墙 P05/P06），按拼装或爆炸偏移放置，并批量建立竖向波纹管/套筒/插筋/端板、水平 U 型钢/PBL 穿孔板/拉杆、门窗洞口、MEP 预留套管与切洞、预留波纹管阵列（D01–D30 类）、J1–J5 类预留块/圆洞标记、B1/B2 类附属梁板、直钢筋组、模壳网片 M1–M4 与自定义预埋件；并可按各墙板实际重量/洞口/附加质量计算箱体总重、重心、顶板 6 个吊点自动对中布置、各点反力与 WLL 选型（重量变化后自动重新分配）。当用户提到 EI-MC、MC-R05、模块化箱体、六面箱体、混凝土模块、预制墙板、模壳网、预留波纹管、预留孔/块、Revit 参数化箱体、Dynamo 批量建墙板、箱体拼装、快速插筋、竖向接头、水平 U 型钢、PBL 板、预留套管/洞口或预埋对位件、吊点、吊装重量/重心、6 个吊点、WLL 选型，或要求创建、修改、补齐、排查这套流程时使用。
+description: 用于 模块化箱体（高效工业化混凝土模块化多层建筑，含 MC-R05 类 30+180+30 模壳/后浇芯墙板）的 Revit + Dynamo 自动化：根据 settings.json 生成六片预制混凝土板（底板 P01、顶板 P02、前/后长墙 P03/P04、左/右短墙 P05/P06），按拼装或爆炸偏移放置，并批量建立竖向波纹管/套筒/插筋/端板、水平 U 型钢/PBL 穿孔板/拉杆、门窗洞口、MEP 预留套管与切洞、预留波纹管阵列（D01–D30 类）、J1–J5 类预留块/圆洞标记、B1/B2 类附属梁板、直钢筋组、模壳网片 M1–M4 与自定义预埋件；并可按各墙板实际重量/洞口/附加质量计算箱体总重、重心、顶板 6 个吊点自动对中布置、各点反力与 WLL 选型（重量变化后自动重新分配）。当用户提到箱体模块、MC-R05、模块化箱体、六面箱体、混凝土模块、预制墙板、模壳网、预留波纹管、预留孔/块、Revit 参数化箱体、Dynamo 批量建墙板、箱体拼装、快速插筋、竖向接头、水平 U 型钢、PBL 板、预留套管/洞口或预埋对位件、吊点、吊装重量/重心、6 个吊点、WLL 选型，或要求创建、修改、补齐、排查这套流程时使用。
 ---
 
-# EI-MC 模块化箱体 Revit + Dynamo
+# 模块化箱体 Revit + Dynamo
 
 ## 核心原则
 
-- 按“**配置 → 离线规划 → Dynamo 写入**”三段式执行：先改 `settings.json`，再用 `eimc_kernel.py` 生成并校验 `plan.json`，最后才在 Revit 中运行 `.dyn` 写入。
+- 按“**配置 → 离线规划 → Dynamo 写入**”三段式执行：先改 `settings.json`，再用 `pc-mes_kernel.py` 生成并校验 `plan.json`，最后才在 Revit 中运行 `.dyn` 写入。
 - 一切尺寸用毫米（mm）；写入脚本内部换算为 Revit 英尺。不要直接手改 `plan.json` 或 `.dyn` 内嵌代码。
 - 只生成几何与对位关系；`lifting_points` 仅做**方案级**重量、重心、各点反力与 WLL 估算，不校核节点承载力、锚固、吊耳/焊缝、吊装专项方案、防火或规范符合性；交付时明确提醒设计复核。
-- 写入脚本只操作带 `EIMC.SKILL|<project_id>|...` 标记的元素；不要用它删除或覆盖非本技能创建的模型元素。
+- 写入脚本只操作带 `pc.SKILL|<project_id>|...` 标记的元素；不要用它删除或覆盖非本技能创建的模型元素。
 - 当前机器若未安装 Revit/Dynamo，只能做离线规划与自测；不得声称已在 Revit 实机验证。
 
 ## 资源导航
@@ -21,9 +21,9 @@ description: 用于 EI-MC 模块化箱体（高效工业化混凝土模块化多
 | `assets/mc_r05_settings.json` | MC-R05 风格方案示例（3700×5880×3000，墙板 30+180+30，S1 120/S2 110，24 根预留管、J1–J5、B1/B2 示意梁、5 组 S2 直筋、M1–M4 模壳网、**顶板 6 个吊点**；洞口/梁位等为标注过的示意值） |
 | `scripts/eimc_kernel.py` | 离线规划/校验 CLI，生成 `plan.json`、`bom.csv`、`report.md`（含各板重量/重心与吊点反力表） |
 | `scripts/make_dyn.py` | 把 `plan.json` 路径、动作、目标板件绑定进 `.dyn`，并重新嵌入写入脚本 |
-| `assets/EIMC_Box_Write_2022.dyn` | Revit 2022 / Dynamo 2.10 JSON 图（手动运行，三个字符串输入） |
-| `assets/EIMC_Box_Write_2019.dyn` | Revit 2019 / Dynamo 1.3.3 XML 图（手动运行，Code Block 列表输入） |
-| `assets/eimc_revit_writer.py` | Revit 写入源码；修改后必须重跑 `make_dyn.py` 重新嵌入 |
+| `assets/pc-mes_Box_Write_2022.dyn` | Revit 2022 / Dynamo 2.10 JSON 图（手动运行，三个字符串输入） |
+| `assets/pc-mes_Box_Write_2019.dyn` | Revit 2019 / Dynamo 1.3.3 XML 图（手动运行，Code Block 列表输入） |
+| `assets/pc-mes_revit_writer.py` | Revit 写入源码；修改后必须重跑 `make_dyn.py` 重新嵌入 |
 | `scripts/selftest.py` | 离线自测：内核、Dynamo 图、模拟 RevitAPI 下的写入/替换/回滚，含 MC-R05 分层墙、`rod_array`、吊点重量/重心/反力/WLL 与重新平衡测试 |
 | `references/schema.md` | 完整配置字段、默认值、坐标约定、`plan.json` 结构与错误码 |
 | `references/mc-r05-reference.md` | MC-R05 参考模型提取结果、W1–W4 映射、D01–D24/J1–J5/B1/B2/M1–M4 对照、未读全项清单 |

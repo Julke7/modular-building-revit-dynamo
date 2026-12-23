@@ -1,0 +1,307 @@
+{
+  "schema_version": 1,
+  "project_id": "MCR05",
+  "origin_mm": [0, 0, 0],
+  "box_mm": {
+    "length": 3700,
+    "width": 5880,
+    "height": 3000,
+    "wall": 240,
+    "bottom": 120,
+    "roof": 110,
+    "wall_layers_mm": [30, 180, 30]
+  },
+  "assembly": {
+    "joint_scheme": "long_wall_full",
+    "panel_offsets_mm": {}
+  },
+  "edge_margin_mm": 30,
+  "clash_margin_mm": 20,
+  "openings": [
+    {
+      "id": "W1-WIN",
+      "type": "window",
+      "panel": "P03",
+      "u_mm": -150,
+      "width_mm": 1200,
+      "sill_mm": 900,
+      "height_mm": 1500,
+      "note": "W1 窗侧示意洞口；MC-R05 原模型窗洞坐标未在 RVT 文本中读全，按 MC-02 复核替换"
+    },
+    {
+      "id": "W2-DOOR",
+      "type": "door",
+      "panel": "P06",
+      "u_mm": -900,
+      "width_mm": 1000,
+      "sill_mm": 0,
+      "height_mm": 2200,
+      "note": "W2 门侧示意门洞；按 MC-02 复核替换"
+    },
+    {
+      "id": "W4-OPEN",
+      "type": "opening",
+      "panel": "P05",
+      "u_mm": 1400,
+      "width_mm": 1400,
+      "sill_mm": 600,
+      "height_mm": 1700,
+      "note": "W4 连接侧洞上/洞下短墙示意；按 MC-02 复核替换"
+    }
+  ],
+  "duct_defaults_mm": {
+    "outer_d": 100,
+    "inner_d": 80,
+    "z0_mm": 0,
+    "z1_mm": 2500,
+    "cover_mm": 20,
+    "stirrup_d_mm": 8,
+    "min_side_clear_mm": 0
+  },
+  "reserved_ducts": [
+    {"id": "D01", "panel": "P03", "x_mm": -1842.5, "y_mm": -2855, "note": "W1；MC-01 新坐标 X=7.5,Y=85"},
+    {"id": "D02", "panel": "P03", "x_mm": -1710, "y_mm": -2855, "note": "W1；X=140,Y=85"},
+    {"id": "D03", "panel": "P03", "x_mm": -1580, "y_mm": -2855, "note": "W1；X=270,Y=85"},
+    {"id": "D04", "panel": "P03", "x_mm": 1290, "y_mm": -2855, "note": "W1；X=3140,Y=85"},
+    {"id": "D05", "panel": "P03", "x_mm": 1420, "y_mm": -2855, "note": "W1；X=3270,Y=85"},
+    {"id": "D06", "panel": "P03", "x_mm": 1550, "y_mm": -2855, "note": "W1；X=3400,Y=85"},
+    {"id": "D07", "panel": "P06", "x_mm": 1595, "y_mm": -2628, "allow_outside_panel": true, "note": "W2；X=3445,Y=312；按原模型在名义墙内边附近"},
+    {"id": "D08", "panel": "P06", "x_mm": 1595, "y_mm": -2498, "allow_outside_panel": true, "note": "W2；X=3445,Y=442"},
+    {"id": "D09", "panel": "P04", "x_mm": -1835, "y_mm": 2785, "note": "W3；X=15,Y=5725"},
+    {"id": "D10", "panel": "P04", "x_mm": -1680, "y_mm": 2785, "note": "W3；X=170,Y=5725（原位）"},
+    {"id": "D11", "panel": "P04", "x_mm": -1535, "y_mm": 2785, "note": "W3；X=315,Y=5725（原位）"},
+    {"id": "D12", "panel": "P04", "x_mm": 1015, "y_mm": 2785, "note": "W3；X=2865,Y=5725（原位）"},
+    {"id": "D13", "panel": "P04", "x_mm": 1155, "y_mm": 2785, "note": "W3；X=3005,Y=5725（原位）"},
+    {"id": "D14", "panel": "P04", "x_mm": 1295, "y_mm": 2785, "note": "W3；X=3145,Y=5725（原位）"},
+    {"id": "D15", "panel": "P04", "x_mm": 1450, "y_mm": 2785, "note": "W3；X=3300,Y=5725"},
+    {"id": "D16", "panel": "P04", "x_mm": 1585, "y_mm": 2785, "note": "W3；X=3435,Y=5725"},
+    {"id": "D17", "panel": "P05", "x_mm": -1865, "y_mm": -2628, "allow_outside_panel": true, "note": "W4；X=-15,Y=312"},
+    {"id": "D18", "panel": "P05", "x_mm": -1865, "y_mm": -2498, "allow_outside_panel": true, "note": "W4；X=-15,Y=442"},
+    {"id": "D19", "panel": "P05", "x_mm": -1865, "y_mm": -2365, "allow_outside_panel": true, "note": "W4；X=-15,Y=575"},
+    {"id": "D20", "panel": "P05", "x_mm": -1865, "y_mm": -2230, "allow_outside_panel": true, "note": "W4；X=-15,Y=710"},
+    {"id": "D21", "panel": "P05", "x_mm": -1865, "y_mm": -2095, "allow_outside_panel": true, "note": "W4；X=-15,Y=845"},
+    {"id": "D22", "panel": "P05", "x_mm": -1865, "y_mm": -1962, "allow_outside_panel": true, "note": "W4；X=-15,Y=978"},
+    {"id": "D23", "panel": "P05", "x_mm": -1865, "y_mm": 230, "allow_outside_panel": true, "note": "W4；X=-15,Y=3170"},
+    {"id": "D24", "panel": "P05", "x_mm": -1865, "y_mm": 390, "allow_outside_panel": true, "note": "W4；X=-15,Y=3330"}
+  ],
+  "reservations": [
+    {
+      "id": "J1",
+      "host": "P03",
+      "shape": "box",
+      "lo_mm": [1505, -2765, 2500],
+      "hi_mm": [1595, -2735, 2880],
+      "purpose": "窗侧内壳 M1 贯通预留，Z2500~2880 退让，配 M1-019/020 补强",
+      "note": "MC-08；按原模型复核"
+    },
+    {
+      "id": "J2",
+      "host": "P06",
+      "shape": "box",
+      "lo_mm": [1475, 821, 2573],
+      "hi_mm": [1505, 875, 2627],
+      "purpose": "门侧内壳 M2 方孔 54×54（J2）",
+      "note": "MC-08；随壳预留，严禁现场钻孔"
+    },
+    {
+      "id": "J3",
+      "host": "P06",
+      "shape": "box",
+      "lo_mm": [1475, 1005, 2573],
+      "hi_mm": [1505, 1059, 2627],
+      "purpose": "门侧内壳 M2 方孔 54×54（J3）",
+      "note": "MC-08；随壳预留，严禁现场钻孔"
+    },
+    {
+      "id": "J4",
+      "host": "P05",
+      "shape": "box",
+      "lo_mm": [-1775, 821, 2573],
+      "hi_mm": [-1745, 875, 2627],
+      "purpose": "连接侧内壳 M4 方孔 54×54（J4）",
+      "note": "MC-08；两孔间壳净宽 130"
+    },
+    {
+      "id": "J5",
+      "host": "P05",
+      "shape": "box",
+      "lo_mm": [-1775, 1005, 2573],
+      "hi_mm": [-1745, 1059, 2627],
+      "purpose": "连接侧内壳 M4 方孔 54×54（J5）",
+      "note": "MC-08；随壳预留，严禁现场钻孔"
+    },
+    {
+      "id": "W4-C1",
+      "host": "P05",
+      "shape": "circle",
+      "u_mm": 2300,
+      "z_center_mm": 1500,
+      "diameter_mm": 300,
+      "purpose": "W4 圆洞边补强范围标记（实体占位，不是真实墙洞）",
+      "note": "MC-02 圆洞坐标未在 RVT 文本中读全；按原模型复核后替换"
+    }
+  ],
+  "extra_parts": [
+    {
+      "id": "B1",
+      "kind": "beam",
+      "host": "P02",
+      "lo_mm": [1505, -2885, 2500],
+      "hi_mm": [1715, 2815, 3000],
+      "note": "B1 边梁 210×500；按 B1 下筋轴线与梁高反算示意，按 MC-06 复核"
+    },
+    {
+      "id": "B2",
+      "kind": "beam",
+      "host": "P02",
+      "lo_mm": [-1920, 740, 2500],
+      "hi_mm": [1655, 1140, 2890],
+      "note": "B2 横梁 400×390；按 B2 下筋与梁宽反算示意，按 MC-06 复核"
+    }
+  ],
+  "rebar_groups": [
+    {
+      "id": "S2-LOW-X",
+      "host": "P02",
+      "bar_d_mm": 12,
+      "run_axis": "X",
+      "run_min_mm": -1775,
+      "run_max_mm": 1505,
+      "dist_axis": "Y",
+      "dist_min_mm": -2765,
+      "dist_max_mm": 2695,
+      "fixed_mm": 2916,
+      "count": 60,
+      "clip_openings": false,
+      "layer": "S2 下层 X",
+      "note": "MC-07：下层 X Φ12 60 根，中心 Z2916"
+    },
+    {
+      "id": "S2-LOW-Y",
+      "host": "P02",
+      "bar_d_mm": 10,
+      "run_axis": "Y",
+      "run_min_mm": -2870,
+      "run_max_mm": 2800,
+      "dist_axis": "X",
+      "dist_min_mm": -1775,
+      "dist_max_mm": 1505,
+      "fixed_mm": 2927,
+      "count": 45,
+      "clip_openings": false,
+      "layer": "S2 下层 Y",
+      "note": "MC-07：下层 Y Φ10 45 根，中心 Z2927"
+    },
+    {
+      "id": "S2-UP-X",
+      "host": "P02",
+      "bar_d_mm": 12,
+      "run_axis": "X",
+      "run_min_mm": -1775,
+      "run_max_mm": 1505,
+      "dist_axis": "Y",
+      "dist_min_mm": -2765,
+      "dist_max_mm": 2695,
+      "fixed_mm": 2974,
+      "count": 60,
+      "clip_openings": false,
+      "layer": "S2 上层 X",
+      "note": "MC-07：上层 X Φ12 60 根"
+    },
+    {
+      "id": "S2-UP-Y",
+      "host": "P02",
+      "bar_d_mm": 8,
+      "run_axis": "Y",
+      "run_min_mm": -2870,
+      "run_max_mm": 2800,
+      "dist_axis": "X",
+      "dist_min_mm": -1775,
+      "dist_max_mm": 1505,
+      "fixed_mm": 2964,
+      "count": 45,
+      "clip_openings": false,
+      "layer": "S2 上层 Y",
+      "note": "MC-07：上层 Y Φ8 45 根"
+    },
+    {
+      "id": "S2-B2-STR",
+      "host": "P02",
+      "bar_d_mm": 8,
+      "run_axis": "X",
+      "run_min_mm": -1750,
+      "run_max_mm": 1750,
+      "dist_axis": "Y",
+      "dist_min_mm": -840,
+      "dist_max_mm": 2660,
+      "fixed_mm": 2952,
+      "count": 44,
+      "clip_openings": false,
+      "layer": "S2 B2 上方加强",
+      "note": "MC-07：B2 上方加强 44Φ8，加强段长 3500"
+    }
+  ],
+  "shell_meshes": [
+    {
+      "id": "M1",
+      "panel": "P03",
+      "face": "both",
+      "dia_mm": 6,
+      "pitch_mm": 100,
+      "cover_mm": 9,
+      "layers": 2,
+      "note": "窗侧 M1 模壳网（双面双层 Φ6@100）；洞口处自动裁段"
+    },
+    {
+      "id": "M2",
+      "panel": "P06",
+      "face": "both",
+      "dia_mm": 6,
+      "pitch_mm": 100,
+      "cover_mm": 9,
+      "layers": 2,
+      "note": "门侧 M2 模壳网（双面双层 Φ6@100）"
+    },
+    {
+      "id": "M3",
+      "panel": "P04",
+      "face": "inner",
+      "dia_mm": 6,
+      "pitch_mm": 100,
+      "cover_mm": 9,
+      "layers": 2,
+      "note": "背侧 M3 内壳模壳网（Φ6@100）"
+    },
+    {
+      "id": "M4",
+      "panel": "P05",
+      "face": "both",
+      "dia_mm": 6,
+      "pitch_mm": 100,
+      "cover_mm": 9,
+      "layers": 2,
+      "note": "连接侧 M4 模壳网（双面双层 Φ6@100）"
+    }
+  ],
+  "lifting_points": {
+    "enabled": true,
+    "host": "P02",
+    "count": 6,
+    "layout": "auto",
+    "center_mode": "com",
+    "edge_margin_mm": 200,
+    "auto_inset_mm": null,
+    "spacing_min_mm": 400,
+    "density_kg_m3": 2500,
+    "dynamic_factor": 1.5,
+    "uneven_factor": 1.25,
+    "sling_angle_deg": 90,
+    "wll_options_kg": [1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000, 10000, 12000, 15000, 20000, 25000, 30000],
+    "wll_kg": null,
+    "plate_mm": [180, 180, 20],
+    "embed_depth_mm": 60,
+    "check_clash": false,
+    "panel_extra_mass_kg": {},
+    "note": "顶面 6 吊点：按各板净重自动求重心并选 WLL；改墙板/洞口/附加质量后重跑会自动重新分配"
+  }
+}

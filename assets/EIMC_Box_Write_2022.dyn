@@ -1,0 +1,253 @@
+{
+  "Uuid": "f34a571c-941d-4943-a0f1-427b3a3f9c47",
+  "IsCustomNode": false,
+  "Description": "EI-MC modular box writer (Dynamo 2.10 / Revit 2022 target). Inputs: plan.json path, action, target panel. Run preview first.",
+  "Name": "EIMC_Box_Write_2022",
+  "ElementResolver": {
+    "ResolutionMap": {}
+  },
+  "Inputs": [],
+  "Outputs": [],
+  "Dependencies": [],
+  "Bindings": [],
+  "Nodes": [
+    {
+      "ConcreteType": "CoreNodeModels.Input.StringInput, CoreNodeModels",
+      "NodeType": "StringInputNode",
+      "InputValue": "",
+      "Id": "70a5def8dbdd4122aa007303a07bceee",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "9f351931ecef4b86b753f4f282d6584f",
+          "Name": "",
+          "Description": "String",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Creates a string."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.StringInput, CoreNodeModels",
+      "NodeType": "StringInputNode",
+      "InputValue": "preview",
+      "Id": "809f4d849c084b53b680e19b46f75fee",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "b3cea65603f24ed5ae659e5a15b2cddc",
+          "Name": "",
+          "Description": "String",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Creates a string."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.StringInput, CoreNodeModels",
+      "NodeType": "StringInputNode",
+      "InputValue": "P03",
+      "Id": "bf88724401f9497fb692e2283355b3e5",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "ec1a7ba1f7f14a0f8ab743c0fb86fa46",
+          "Name": "",
+          "Description": "String",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Creates a string."
+    },
+    {
+      "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels",
+      "NodeType": "PythonScriptNode",
+      "Code": "# -*- coding: utf-8 -*-\n\"\"\"EI-MC modular box Revit writer for Dynamo.\n\nRevit versions: tested target API is Revit 2019+ (Dynamo 1.3.3 XML and 2.10 JSON\ngraphs are supplied). IronPython 2.7 compatible; also importable as text by\nPython 3 based Dynamo engines (Revit 2024+ CPython) except for clr imports.\n\nInputs:\n    IN[0]  plan.json path (string or FileObject)\n    IN[1]  action: preview | build | replace | hide | isolate | reset\n    IN[2]  target panel for hide/isolate: P01..P06 or all\n    (A single list/tuple [\"plan.json\",\"preview\",\"P03\"] is also accepted for\n     the Dynamo 1.3.3 Code Block graph.)\n\nOutput:\n    Watch-friendly list of report lines. No exception is raised to Dynamo.\n\"\"\"\nimport io\nimport json\nimport math\nimport os\nimport sys\nimport traceback\n\ntry:\n    text_type = unicode  # noqa: F821  (IronPython 2.7)\nexcept NameError:\n    text_type = str\n\nif r\"C:\\Program Files (x86)\\IronPython 2.7\\Lib\" not in sys.path:\n    sys.path.append(r\"C:\\Program Files (x86)\\IronPython 2.7\\Lib\")\n\nimport clr\n\nclr.AddReference(\"RevitAPI\")\nclr.AddReference(\"RevitServices\")\nimport Autodesk.Revit.DB as DB  # noqa: E402\nfrom RevitServices.Persistence import DocumentManager  # noqa: E402\nfrom RevitServices.Transactions import TransactionManager  # noqa: E402\nfrom System.Collections.Generic import List  # noqa: E402\n\nAPP_TAG = \"EIMC.SKILL\"\nPLAN_SCHEMA = \"eimc-plan/v1\"\nMM_PER_FOOT = 304.8\nEPS = 1e-6\n\nCATEGORY_MAP = {\n    \"structural_framing\": DB.BuiltInCategory.OST_StructuralFraming,\n    \"specialty_equipment\": DB.BuiltInCategory.OST_SpecialityEquipment,\n}\n\n\n# ---------------------------------------------------------------------------\n# Generic helpers\n# ---------------------------------------------------------------------------\n\n\ndef to_text(value):\n    if value is None:\n        return u\"\"\n    try:\n        if isinstance(value, bytes):\n            return value.decode(\"utf-8\")\n    except NameError:\n        pass\n    if isinstance(value, text_type):\n        return value\n    try:\n        return text_type(value)\n    except Exception:\n        return str(value)\n\n\ndef unwrap(value):\n    while isinstance(value, (list, tuple)):\n        if len(value) == 0:\n            return None\n        value = value[0]\n    return value\n\n\ndef mm_ft(value_mm):\n    return float(value_mm) / MM_PER_FOOT\n\n\ndef xyz(point_mm):\n    return DB.XYZ(mm_ft(point_mm[0]), mm_ft(point_mm[1]), mm_ft(point_mm[2]))\n\n\ndef eid_value(element_id):\n    if element_id is None:\n        return None\n    value = getattr(element_id, \"Value\", None)\n    if value is not None:\n        return int(value)\n    return int(element_id.IntegerValue)\n\n\ndef cross(a, b):\n    return [\n        a[1] * b[2] - a[2] * b[1],\n        a[2] * b[0] - a[0] * b[2],\n        a[0] * b[1] - a[1] * b[0],\n    ]\n\n\ndef norm(v):\n    return math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])\n\n\ndef unit(v):\n    length = norm(v)\n    if length < EPS:\n        raise ValueError(\"Zero-length vector\")\n    return [v[0] / length, v[1] / length, v[2] / length]\n\n\ndef to_list(value):\n    try:\n        return [item for item in value]\n    except TypeError:\n        return [value]\n\n\ndef parse_inputs(in_values):\n    args = to_list(in_values) if in_values is not None else []\n    if len(args) == 1 and not isinstance(args[0], (text_type, bytes)):\n        try:\n            args = [item for item in args[0]]\n        except TypeError:\n            pass\n    plan_raw = args[0] if len(args) > 0 else u\"\"\n    action = to_text(args[1]).strip().lower() if len(args) > 1 else u\"\"\n    target = to_text(args[2]).strip() if len(args) > 2 else u\"\"\n    if not action:\n        action = u\"preview\"\n    return plan_raw, action, target\n\n\ndef resolve_path(value):\n    raw = unwrap(value)\n    if raw is None:\n        return u\"\"\n    for attr in (\"FullName\", \"Path\", \"LocalPath\"):\n        if hasattr(raw, attr):\n            try:\n                return to_text(getattr(raw, attr)).strip().strip(u'\"')\n            except Exception:\n                pass\n    return to_text(raw).strip().strip(u'\"')\n\n\ndef load_plan(path):\n    handle = io.open(path, \"rb\")\n    try:\n        raw = handle.read()\n    finally:\n        handle.close()\n    if not isinstance(raw, text_type):\n        raw = raw.decode(\"utf-8-sig\")\n    return json.loads(raw)\n\n\n# ---------------------------------------------------------------------------\n# Revit parameter, tagging and collection helpers\n# ---------------------------------------------------------------------------\n\n\ndef get_comment(element):\n    try:\n        param = element.get_parameter(DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)\n        if param is not None and param.HasValue:\n            return to_text(param.AsString())\n    except Exception:\n        pass\n    return u\"\"\n\n\ndef get_mark(element):\n    try:\n        param = element.get_parameter(DB.BuiltInParameter.ALL_MODEL_MARK)\n        if param is not None and param.HasValue:\n            return to_text(param.AsString())\n    except Exception:\n        pass\n    return u\"\"\n\n\ndef get_tag(element):\n    comment = get_comment(element)\n    if comment.startswith(APP_TAG):\n        return comment\n    mark = get_mark(element)\n    if mark.startswith(APP_TAG):\n        return mark\n    return u\"\"\n\n\ndef set_tag(element, project_id, key):\n    tag = APP_TAG + u\"|\" + project_id + u\"|\" + key\n    comment_param = None\n    try:\n        comment_param = element.get_parameter(DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)\n    except Exception:\n        comment_param = None\n    if comment_param is not None and not comment_param.IsReadOnly:\n        comment_param.Set(tag)\n        try:\n            mark = element.get_parameter(DB.BuiltInParameter.ALL_MODEL_MARK)\n            if mark is not None and not mark.IsReadOnly:\n                mark.Set(project_id + u\"-\" + key.replace(u\"|\", u\"-\"))\n        except Exception:\n            pass\n        return tag\n    # Some DirectShape categories may not expose \"Comments\"; use \"Mark\" as the\n    # durable tag so replace / hide / isolate still work for those elements.\n    try:\n        mark = element.get_parameter(DB.BuiltInParameter.ALL_MODEL_MARK)\n    except Exception:\n        mark = None\n    if mark is not None and not mark.IsReadOnly:\n        mark.Set(tag)\n        return tag\n    raise ValueError(u\"元素无法写入“注释”或“标记”：%s\" % key)\n\n\ndef collect_tagged(doc, project_id, target=None):\n    prefix = APP_TAG + u\"|\" + project_id + u\"|\"\n    found = []\n    for element in DB.FilteredElementCollector(doc).WhereElementIsNotElementType():\n        tag = get_tag(element)\n        if not tag.startswith(prefix):\n            continue\n        if target and target.lower() != u\"all\":\n            rest = tag[len(prefix):]\n            if not (rest == target or rest.startswith(target + u\"|\")):\n                continue\n        found.append(element)\n    return found\n\n\ndef find_first(doc, class_type, predicate):\n    for item in DB.FilteredElementCollector(doc).OfClass(class_type):\n        try:\n            if predicate(item):\n                return item\n        except Exception:\n            pass\n    return None\n\n\ndef find_basic_wall_type(doc):\n    return find_first(\n        doc,\n        DB.WallType,\n        lambda item: item.Kind == DB.WallKind.Basic,\n    )\n\n\ndef find_regular_floor_type(doc):\n    return find_first(\n        doc,\n        DB.FloorType,\n        lambda item: not item.IsFoundationSlab,\n    )\n\n\ndef find_material(doc):\n    concrete = None\n    concrete_any = None\n    any_structural = None\n    any_material = None\n    for mat in DB.FilteredElementCollector(doc).OfClass(DB.Material):\n        if any_material is None:\n            any_material = mat\n        try:\n            cls = to_text(mat.MaterialClass).lower()\n        except Exception:\n            cls = u\"\"\n        try:\n            asset_id = mat.StructuralAssetId\n            has_asset = asset_id is not None and eid_value(asset_id) != -1\n        except Exception:\n            has_asset = False\n        is_concrete = (u\"concret\" in cls) or (u\"混凝土\" in cls)\n        if has_asset:\n            if any_structural is None:\n                any_structural = mat\n            if is_concrete and concrete is None:\n                concrete = mat\n        if is_concrete and concrete_any is None:\n            concrete_any = mat\n    for candidate in (concrete, concrete_any, any_structural, any_material):\n        if candidate is not None:\n            return candidate\n    return None\n\n\ndef find_or_create_level(doc, z_mm, project_id, role):\n    elevation_ft = mm_ft(z_mm)\n    for level in DB.FilteredElementCollector(doc).OfClass(DB.Level):\n        if abs(level.Elevation - elevation_ft) < 0.5 / MM_PER_FOOT:\n            return level\n    level = DB.Level.Create(doc, elevation_ft)\n    level.Name = u\"%s_%s_%s_%d\" % (APP_TAG, project_id, role, int(round(z_mm)))\n    return level\n\n\ndef ensure_layer_type(doc, base_type, name, thickness_mm, material, layers_mm=None):\n    existing = None\n    try:\n        existing = find_first(doc, base_type.GetType(), lambda item: to_text(item.Name) == name)\n    except Exception:\n        existing = None\n    layer_list = list(layers_mm) if layers_mm else [float(thickness_mm)]\n    if abs(sum(float(v) for v in layer_list) - float(thickness_mm)) > 0.5:\n        raise ValueError(\n            u\"类型分层厚度之和 %.1f mm 与总厚 %.1f mm 不一致：%s\"\n            % (sum(float(v) for v in layer_list), float(thickness_mm), name)\n        )\n    if existing is not None:\n        try:\n            compound = existing.GetCompoundStructure()\n            if compound is None:\n                raise ValueError(\n                    u\"已存在同名类型但无法读取厚度：%s，请改名或先手工处理\" % name\n                )\n            width_ft = compound.GetWidth()\n            if abs(width_ft - mm_ft(thickness_mm)) > 0.5 / MM_PER_FOOT:\n                raise ValueError(\n                    u\"已存在同名类型但厚度不一致：%s（现有 %.1f mm，期望 %.1f mm），请改名或先手工处理\"\n                    % (name, width_ft * MM_PER_FOOT, thickness_mm)\n                )\n            return existing\n        except ValueError:\n            raise\n        except Exception:\n            return existing\n    new_type = base_type.Duplicate(name)\n    if new_type is None:\n        raise ValueError(u\"无法复制类型：%s\" % name)\n    layers = List[DB.CompoundStructureLayer]()\n    # Revit 组合结构只允许一个结构层（Structure）；其余层设为 Substrate，\n    # 否则多结构层在真实 Revit 中可能被 API 拒绝。取最厚层作为结构层。\n    struct_idx = 0\n    for idx, thickness in enumerate(layer_list):\n        if float(thickness) > float(layer_list[struct_idx]):\n            struct_idx = idx\n    substrate_fn = getattr(\n        DB.MaterialFunctionAssignment,\n        \"Substrate\",\n        DB.MaterialFunctionAssignment.Structure,\n    )\n    for idx, thickness in enumerate(layer_list):\n        function = (\n            DB.MaterialFunctionAssignment.Structure\n            if idx == struct_idx\n            else substrate_fn\n        )\n        layer = DB.CompoundStructureLayer(\n            mm_ft(float(thickness)),\n            function,\n            material.Id,\n        )\n        layers.Add(layer)\n    compound = DB.CompoundStructure.CreateSimpleCompoundStructure(layers)\n    new_type.SetCompoundStructure(compound)\n    return new_type\n\n\ndef get_resources(doc):\n    return {\n        \"wall_type\": find_basic_wall_type(doc),\n        \"floor_type\": find_regular_floor_type(doc),\n        \"material\": find_material(doc),\n    }\n\n\ndef preflight_resources(doc, plan):\n    errors = []\n    resources = get_resources(doc)\n    if resources[\"wall_type\"] is None:\n        errors.append(u\"项目缺少基本墙类型（Basic Wall / WallType.Kind=Basic）\")\n    if resources[\"floor_type\"] is None:\n        errors.append(u\"项目缺少普通楼板类型（非基础板 FloorType）\")\n    if resources[\"material\"] is None:\n        errors.append(u\"项目缺少任何材质，无法生成墙/板类型\")\n    used_categories = set()\n    for element in plan.get(\"elements\", []):\n        used_categories.add(element.get(\"revit_category\"))\n    for cat_name in sorted(x for x in used_categories if x):\n        if cat_name not in CATEGORY_MAP:\n            errors.append(u\"plan 中含未知类别：%s\" % cat_name)\n            continue\n        cat_id = DB.ElementId(CATEGORY_MAP[cat_name])\n        try:\n            valid = DB.DirectShape.IsValidCategoryId(cat_id, doc)\n        except Exception:\n            valid = False\n        if not valid:\n            errors.append(u\"当前项目不允许 DirectShape 使用类别：%s\" % cat_name)\n    return resources, errors\n\n\n# ---------------------------------------------------------------------------\n# Geometry builders (pure API, no document modification)\n# ---------------------------------------------------------------------------\n\n\ndef loop_from_curves(curves):\n    loop = DB.CurveLoop()\n    for curve in curves:\n        loop.Append(curve)\n    return loop\n\n\ndef line_loop(points_mm):\n    loop = DB.CurveLoop()\n    count = len(points_mm)\n    for index in range(count):\n        p = points_mm[index]\n        q = points_mm[(index + 1) % count]\n        loop.Append(DB.Line.CreateBound(xyz(p), xyz(q)))\n    return loop\n\n\ndef circle_curves(center_mm, radius_mm, u_axis, v_axis):\n    radius = float(radius_mm)\n    center = center_mm\n\n    def point_at(angle):\n        return xyz(\n            [\n                center[i]\n                + radius * (u_axis[i] * math.cos(angle) + v_axis[i] * math.sin(angle))\n                for i in range(3)\n            ]\n        )\n\n    p0 = point_at(0.0)\n    p1 = point_at(math.pi / 2.0)\n    p2 = point_at(math.pi)\n    p3 = point_at(3.0 * math.pi / 2.0)\n    return [DB.Arc.Create(p0, p2, p1), DB.Arc.Create(p2, p0, p3)]\n\n\ndef rectangle_curve_array(lo, hi, z):\n    if abs(hi[0] - lo[0]) < EPS or abs(hi[1] - lo[1]) < EPS:\n        raise ValueError(\"Degenerate slab opening rectangle\")\n    points = [\n        [lo[0], lo[1], z],\n        [hi[0], lo[1], z],\n        [hi[0], hi[1], z],\n        [lo[0], hi[1], z],\n    ]\n    curves = DB.CurveArray()\n    for index in range(4):\n        p = points[index]\n        q = points[(index + 1) % 4]\n        curves.Append(DB.Line.CreateBound(xyz(p), xyz(q)))\n    return curves\n\n\ndef solid_from_geometry(geometry):\n    shape = geometry.get(\"shape\")\n    if shape in (\"rod\", \"tube\"):\n        p = geometry[\"p\"]\n        q = geometry[\"q\"]\n        vector = [q[i] - p[i] for i in range(3)]\n        length = norm(vector)\n        if length < 1e-4:\n            raise ValueError(\"Zero-length rod/tube\")\n        direction = unit(vector)\n        ref = [1.0, 0.0, 0.0] if abs(direction[0]) < 0.9 else [0.0, 1.0, 0.0]\n        u_axis = unit(cross(direction, ref))\n        v_axis = cross(direction, u_axis)\n        loops = List[DB.CurveLoop]()\n        if shape == \"rod\":\n            radius = float(geometry[\"d_mm\"]) / 2.0\n            loops.Add(loop_from_curves(circle_curves(p, radius, u_axis, v_axis)))\n        else:\n            outer = float(geometry[\"od_mm\"]) / 2.0\n            inner = float(geometry[\"id_mm\"]) / 2.0\n            if inner >= outer - EPS:\n                raise ValueError(\"Tube inner diameter must be smaller than outer diameter\")\n            loops.Add(loop_from_curves(circle_curves(p, outer, u_axis, v_axis)))\n            loops.Add(loop_from_curves(circle_curves(p, inner, u_axis, v_axis)))\n        return DB.GeometryCreationUtilities.CreateExtrusionGeometry(\n            loops, DB.XYZ(direction[0], direction[1], direction[2]), mm_ft(length)\n        )\n\n    if shape == \"box\":\n        lo = geometry[\"lo\"]\n        hi = geometry[\"hi\"]\n        if any(hi[i] <= lo[i] + EPS for i in range(3)):\n            raise ValueError(\"Box must have positive volume\")\n        points = [\n            [lo[0], lo[1], lo[2]],\n            [hi[0], lo[1], lo[2]],\n            [hi[0], hi[1], lo[2]],\n            [lo[0], hi[1], lo[2]],\n        ]\n        loops = List[DB.CurveLoop]()\n        loops.Add(line_loop(points))\n        return DB.GeometryCreationUtilities.CreateExtrusionGeometry(\n            loops, DB.XYZ(0.0, 0.0, 1.0), mm_ft(hi[2] - lo[2])\n        )\n\n    if shape == \"perforated_plate\":\n        axis = to_text(geometry.get(\"extrude_axis\", u\"X\")).upper()\n        lo = geometry[\"lo\"]\n        hi = geometry[\"hi\"]\n        hole_d = float(geometry.get(\"hole_d_mm\", 0.0))\n        holes = geometry.get(\"holes\", [])\n        if hole_d <= 0 or len(holes) == 0:\n            raise ValueError(\"Perforated plate needs positive hole_d_mm and holes\")\n        if axis == u\"X\":\n            points = [\n                [lo[0], lo[1], lo[2]],\n                [lo[0], hi[1], lo[2]],\n                [lo[0], hi[1], hi[2]],\n                [lo[0], lo[1], hi[2]],\n            ]\n            direction = DB.XYZ(1.0, 0.0, 0.0)\n            length = hi[0] - lo[0]\n            plane_axes = ([0.0, 1.0, 0.0], [0.0, 0.0, 1.0])\n        elif axis == u\"Y\":\n            points = [\n                [lo[0], lo[1], lo[2]],\n                [hi[0], lo[1], lo[2]],\n                [hi[0], lo[1], hi[2]],\n                [lo[0], lo[1], hi[2]],\n            ]\n            direction = DB.XYZ(0.0, 1.0, 0.0)\n            length = hi[1] - lo[1]\n            plane_axes = ([1.0, 0.0, 0.0], [0.0, 0.0, 1.0])\n        elif axis == u\"Z\":\n            points = [\n                [lo[0], lo[1], lo[2]],\n                [hi[0], lo[1], lo[2]],\n                [hi[0], hi[1], lo[2]],\n                [lo[0], hi[1], lo[2]],\n            ]\n            direction = DB.XYZ(0.0, 0.0, 1.0)\n            length = hi[2] - lo[2]\n            plane_axes = ([1.0, 0.0, 0.0], [0.0, 1.0, 0.0])\n        else:\n            raise ValueError(\"Unknown plate extrusion axis: %s\" % axis)\n        if length <= EPS:\n            raise ValueError(\"Perforated plate has zero thickness\")\n        loops = List[DB.CurveLoop]()\n        loops.Add(line_loop(points))\n        for hole in holes:\n            if axis == u\"X\":\n                center = [lo[0], hole[1], hole[2]]\n            elif axis == u\"Y\":\n                center = [hole[0], lo[1], hole[2]]\n            else:\n                center = [hole[0], hole[1], lo[2]]\n            loops.Add(\n                loop_from_curves(\n                    circle_curves(center, hole_d / 2.0, plane_axes[0], plane_axes[1])\n                )\n            )\n        return DB.GeometryCreationUtilities.CreateExtrusionGeometry(\n            loops, direction, mm_ft(length)\n        )\n\n    raise ValueError(\"Unsupported geometry shape: %s\" % shape)\n\n\ndef solids_from_geometry(geometry):\n    \"\"\"Return a list of Revit solids; rod_array expands to one solid per bar.\"\"\"\n    if geometry.get(\"shape\") == \"rod_array\":\n        bars = geometry.get(\"bars\", [])\n        if not bars:\n            raise ValueError(\"rod_array contains no bars\")\n        solids = []\n        bar_d = geometry.get(\"bar_d_mm\")\n        for bar in bars:\n            solids.append(\n                solid_from_geometry(\n                    {\n                        \"shape\": \"rod\",\n                        \"p\": bar[\"p\"],\n                        \"q\": bar[\"q\"],\n                        \"d_mm\": bar.get(\"d_mm\", bar_d),\n                    }\n                )\n            )\n        return solids\n    return [solid_from_geometry(geometry)]\n\n\n# ---------------------------------------------------------------------------\n# Actions\n# ---------------------------------------------------------------------------\n\n\ndef validate_plan(plan):\n    errors = []\n    if not isinstance(plan, dict):\n        return [u\"plan.json 顶层不是 JSON 对象\"]\n    if plan.get(\"schema\") != PLAN_SCHEMA:\n        errors.append(u\"plan schema 不匹配：期望 %s，实际 %r\" % (PLAN_SCHEMA, plan.get(\"schema\")))\n    if plan.get(\"status\") != \"OK\":\n        errors.append(u\"plan.json 状态不是 OK（当前 %r）；先修复 settings.json 并重跑 eimc_kernel.py\" % plan.get(\"status\"))\n    for item in plan.get(\"checks\", {}).get(\"errors\", []):\n        errors.append(u\"plan 错误 %s：%s\" % (item.get(\"code\"), item.get(\"message\")))\n    if len(plan.get(\"panels\", [])) != 6:\n        errors.append(u\"plan 必须包含 6 片板件 P01–P06\")\n    return errors\n\n\ndef parse_action(plan, action):\n    if action in (\"hide\", \"isolate\", \"reset\"):\n        return action, None\n    if action not in (\"preview\", \"build\", \"replace\"):\n        raise ValueError(\n            u\"action 仅支持 preview / build / replace / hide / isolate / reset，收到 %r\" % action\n        )\n    return action, None\n\n\ndef format_plan_summary(plan):\n    s = plan.get(\"summary\", {})\n    lines = [\n        u\"项目 %s｜箱体 %s×%s×%s mm｜装配状态 %s\"\n        % (\n            plan.get(\"project_id\"),\n            s.get(\"box_mm\", {}).get(\"length\"),\n            s.get(\"box_mm\", {}).get(\"width\"),\n            s.get(\"box_mm\", {}).get(\"height\"),\n            s.get(\"assembly_state\"),\n        ),\n        u\"plan 数量：板 6，细部元素 %s，洞口切割 %s；VJ %s，HJ %s，MEP %s，预埋 %s；预留管 %s，预留块 %s，附属 %s，配筋组 %s，壳网 %s，吊点 %s\"\n        % (\n            s.get(\"element_count\"),\n            s.get(\"opening_cut_count\"),\n            s.get(\"vertical_joint_count\"),\n            s.get(\"horizontal_joint_count\"),\n            s.get(\"mep_sleeve_count\"),\n            s.get(\"embedded_part_count\"),\n            s.get(\"reserved_duct_count\", 0),\n            s.get(\"reservation_count\", 0),\n            s.get(\"extra_part_count\", 0),\n            s.get(\"rebar_group_count\", 0),\n            s.get(\"shell_mesh_count\", 0),\n            s.get(\"lifting_point_count\", 0),\n        ),\n    ]\n    lp = plan.get(\"lifting_points\") or {}\n    if lp.get(\"enabled\") and lp.get(\"points\"):\n        com = lp.get(\"com_local_mm\", [0, 0, 0])\n        lines.append(\n            u\"吊点：顶板 %s 共 %s 个（%s/%s）；总重 %.1f kg，重心 (%.1f, %.1f, %.1f) mm；\"\n            u\"单点所需 WLL %.1f kg，选型 %g kg，利用率 %.1f%%\"\n            % (\n                lp.get(\"host\", \"P02\"),\n                lp.get(\"count\", 0),\n                lp.get(\"layout\", \"\"),\n                lp.get(\"center_mode\", \"\"),\n                lp.get(\"total_mass_kg\", 0.0),\n                com[0],\n                com[1],\n                com[2],\n                lp.get(\"wll_required_kg\", 0.0),\n                lp.get(\"wll_selected_kg\") or 0.0,\n                lp.get(\"utilization\", 0.0) * 100.0,\n            )\n        )\n    return lines\n\n\ndef action_preview(doc, plan, resources, existing_count, resource_errors):\n    lines = [u\"【EIMC.SKILL】预览（不修改模型）\"]\n    lines.extend(format_plan_summary(plan))\n    lines.append(u\"Revit 版本：%s；文档：%s\" % (to_text(doc.Application.VersionNumber), to_text(doc.Title)))\n    lines.append(u\"可写：%s；当前同项目标记元素：%d 个\" % (u\"否\" if doc.IsReadOnly else u\"是\", existing_count))\n    lines.append(u\"资源检查：墙类型=%s；楼板类型=%s；材质=%s\" % (\n        to_text(resources[\"wall_type\"].Name) if resources[\"wall_type\"] is not None else u\"缺失\",\n        to_text(resources[\"floor_type\"].Name) if resources[\"floor_type\"] is not None else u\"缺失\",\n        to_text(resources[\"material\"].Name) if resources[\"material\"] is not None else u\"缺失\",\n    ))\n    if resource_errors:\n        for item in resource_errors:\n            lines.append(u\"阻断：\" + item)\n    else:\n        lines.append(u\"资源检查通过。\")\n    if existing_count > 0:\n        lines.append(u\"提示：已有同项目标记元素；正式写入请用 action=replace（仅重建本技能标记元素）或换新项目编号。\")\n    else:\n        lines.append(u\"提示：正式写入可用 action=build；建议先在 RVT 工作副本中保存。\")\n    lines.append(u\"离线边界：此预览只检查项目资源与计划数据，不是结构或碰撞审批。\")\n    return lines\n\n\ndef create_elements(doc, plan, action, resources):\n    project_id = to_text(plan[\"project_id\"])\n    config_box = plan.get(\"config\", {}).get(\"box_mm\", {})\n    # prepare all direct-shape solids before touching the model\n    prepared_shapes = []\n    for element in plan.get(\"elements\", []):\n        geometries = solids_from_geometry(element[\"geometry\"])\n        if not geometries:\n            raise ValueError(u\"元素未生成任何几何：%s\" % element.get(\"id\"))\n        category_name = element.get(\"revit_category\")\n        if category_name not in CATEGORY_MAP:\n            raise ValueError(u\"未知 Revit 类别：%s\" % category_name)\n        prepared_shapes.append((element, geometries, CATEGORY_MAP[category_name]))\n\n    tm = TransactionManager.Instance\n    tm.EnsureInTransaction(doc)\n    tx = DB.SubTransaction(doc)\n    created_ids = []\n    deleted_count = 0\n    try:\n        tx.Start()\n\n        existing = collect_tagged(doc, project_id)\n        if action == \"replace\":\n            for old in existing:\n                try:\n                    doc.Delete(old.Id)\n                    deleted_count += 1\n                except Exception as exc:\n                    raise ValueError(u\"删除旧标记元素失败：%s\" % to_text(exc))\n        elif existing:\n            raise ValueError(\n                u\"已存在 %d 个本项目标记元素；先用 preview 检查，确认后用 action=replace\" % len(existing)\n            )\n\n        wall_total = float(config_box.get(\"wall\", 200))\n        wall_layers = plan.get(\"config\", {}).get(\"wall_layers_mm\") or [wall_total]\n        wall_suffix = (\n            \"_\".join(str(int(round(float(v)))) for v in wall_layers)\n            if len(wall_layers) > 1\n            else str(int(round(wall_total)))\n        )\n        wall_type = ensure_layer_type(\n            doc,\n            resources[\"wall_type\"],\n            u\"%s_%s_Wall_%s\" % (APP_TAG, project_id, wall_suffix),\n            wall_total,\n            resources[\"material\"],\n            layers_mm=wall_layers,\n        )\n        floor_types = {}\n        for panel in plan.get(\"panels\", []):\n            if panel.get(\"kind\") == \"Floor\":\n                key = int(round(float(panel.get(\"thickness_mm\"))))\n                floor_types[panel[\"id\"]] = ensure_layer_type(\n                    doc,\n                    resources[\"floor_type\"],\n                    u\"%s_%s_%s_%d\" % (APP_TAG, project_id, panel[\"id\"], key),\n                    float(panel.get(\"thickness_mm\")),\n                    resources[\"material\"],\n                )\n\n        host_elements = {}\n        levels = {}\n        floor_top_z = {}\n        # floors first (P01/P02). Revit floors extend downward from their level,\n        # so place the level/profile at the panel TOP z to occupy [lo_z, hi_z].\n        for panel in plan.get(\"panels\", []):\n            if panel.get(\"kind\") != \"Floor\":\n                continue\n            lo = panel[\"bbox_mm\"][\"lo\"]\n            hi = panel[\"bbox_mm\"][\"hi\"]\n            top_z = float(hi[2])\n            floor_top_z[panel[\"id\"]] = top_z\n            level_key = round(top_z, 3)\n            if level_key not in levels:\n                levels[level_key] = find_or_create_level(\n                    doc, top_z, project_id, u\"Slab_%s\" % panel[\"id\"]\n                )\n            profile = rectangle_curve_array(lo, hi, top_z)\n            floor = doc.Create.NewFloor(profile, floor_types[panel[\"id\"]], levels[level_key], True)\n            if floor is None:\n                raise ValueError(u\"创建楼板失败：%s\" % panel[\"id\"])\n            set_tag(floor, project_id, panel[\"id\"])\n            host_elements[panel[\"id\"]] = floor\n            created_ids.append((panel[\"id\"], floor.Id))\n\n        # walls P03..P06\n        for panel in plan.get(\"panels\", []):\n            if panel.get(\"kind\") != \"Wall\":\n                continue\n            start = panel[\"start_mm\"]\n            end = panel[\"end_mm\"]\n            base_z = float(start[2])\n            level_key = round(base_z, 3)\n            if level_key not in levels:\n                levels[level_key] = find_or_create_level(\n                    doc, base_z, project_id, u\"WallBase_%s\" % panel[\"id\"]\n                )\n            line = DB.Line.CreateBound(xyz(start), xyz(end))\n            wall = DB.Wall.Create(\n                doc,\n                line,\n                wall_type.Id,\n                levels[level_key].Id,\n                mm_ft(float(panel[\"height_mm\"])),\n                0.0,\n                False,\n                True,\n            )\n            if wall is None:\n                raise ValueError(u\"创建墙失败：%s\" % panel[\"id\"])\n            try:\n                DB.WallUtils.DisallowWallJoinAtEnd(wall, 0)\n                DB.WallUtils.DisallowWallJoinAtEnd(wall, 1)\n            except Exception as exc:\n                raise ValueError(u\"取消墙端自动连接失败（%s）；预制板必须保持独立，已回滚，请检查 Revit 版本\" % to_text(exc))\n            set_tag(wall, project_id, panel[\"id\"])\n            host_elements[panel[\"id\"]] = wall\n            created_ids.append((panel[\"id\"], wall.Id))\n\n        doc.Regenerate()\n\n        # real openings\n        opening_count = 0\n        for cut in plan.get(\"opening_cuts\", []):\n            host = host_elements.get(cut.get(\"host\"))\n            if host is None:\n                raise ValueError(u\"洞口宿主未创建：%s\" % cut.get(\"host\"))\n            shape = cut.get(\"shape\")\n            opening = None\n            if shape == \"rect\" and isinstance(host, DB.Wall):\n                opening = doc.Create.NewOpening(host, xyz(cut[\"p0\"]), xyz(cut[\"p1\"]))\n            elif shape in (\"circle\", \"rect\") and isinstance(host, DB.Floor):\n                z_plane = floor_top_z.get(cut.get(\"host\"))\n                if z_plane is None:\n                    z_plane = float(cut.get(\"center\", cut.get(\"lo\", [0.0, 0.0, 0.0]))[2])\n                if shape == \"circle\":\n                    center = cut[\"center\"]\n                    center = [float(center[0]), float(center[1]), z_plane]\n                    arcs = circle_curves(center, float(cut[\"diameter_mm\"]) / 2.0, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0])\n                    curves = DB.CurveArray()\n                    for arc in arcs:\n                        curves.Append(arc)\n                else:\n                    lo = cut[\"lo\"]\n                    hi = cut[\"hi\"]\n                    curves = rectangle_curve_array(lo, hi, z_plane)\n                opening = doc.Create.NewOpening(host, curves, True)\n            else:\n                raise ValueError(u\"洞口类型与宿主不匹配：%s / %s\" % (shape, cut.get(\"host\")))\n            if opening is None:\n                raise ValueError(u\"创建洞口失败：%s\" % cut.get(\"id\"))\n            opening_count += 1\n            created_ids.append((cut.get(\"id\"), opening.Id))\n\n        # direct shapes (VJ / HJ / MEP / embedded / reserved / rebar / shell mesh)\n        for element, geometries, category in prepared_shapes:\n            shape = DB.DirectShape.CreateElement(doc, DB.ElementId(category))\n            if shape is None:\n                raise ValueError(u\"DirectShape 创建失败：%s\" % element[\"id\"])\n            shape.ApplicationId = APP_TAG\n            shape.ApplicationDataId = project_id + u\"|\" + to_text(element[\"id\"])\n            objects = List[DB.GeometryObject]()\n            for geometry in geometries:\n                objects.Add(geometry)\n            shape.SetShape(objects)\n            host = element.get(\"host\")\n            tag_key = (to_text(host) + u\"|\" + to_text(element[\"id\"])) if host else to_text(element[\"id\"])\n            set_tag(shape, project_id, tag_key)\n            created_ids.append((element[\"id\"], shape.Id))\n\n        doc.Regenerate()\n        # post-create verification inside the same subtransaction\n        missing = []\n        for key, element_id in created_ids:\n            if doc.GetElement(element_id) is None:\n                missing.append(key)\n        if missing:\n            raise ValueError(u\"创建后校验失败，缺少元素：%s\" % u\", \".join(missing))\n        if tx.Commit() != DB.TransactionStatus.Committed:\n            raise ValueError(u\"SubTransaction 未成功提交\")\n    except Exception:\n        try:\n            if tx.GetStatus() == DB.TransactionStatus.Started:\n                tx.RollBack()\n        except Exception:\n            pass\n        raise\n    finally:\n        tm.TransactionTaskDone()\n\n    return {\n        \"deleted\": deleted_count,\n        \"panels\": len([p for p in plan.get(\"panels\", [])]),\n        \"openings\": opening_count,\n        \"direct_shapes\": len(prepared_shapes),\n        \"created_total\": len(created_ids),\n    }\n\n\ndef action_view(doc, plan, action, target):\n    project_id = to_text(plan[\"project_id\"])\n    view = doc.ActiveView\n    if view is None:\n        raise ValueError(u\"没有活动视图，无法执行临时隐藏/隔离\")\n    if action == \"reset\":\n        target = u\"all\"\n    if not target:\n        target = u\"all\"\n    ids = List[DB.ElementId]()\n    for element in collect_tagged(doc, project_id, target):\n        try:\n            if element.CanBeHidden(view):\n                ids.Add(element.Id)\n        except Exception:\n            pass\n    if action != \"reset\" and ids.Count == 0:\n        raise ValueError(u\"当前视图没有找到可隐藏/隔离的标记元素，target=%s\" % target)\n    tm = TransactionManager.Instance\n    tm.EnsureInTransaction(doc)\n    tx = DB.SubTransaction(doc)\n    try:\n        tx.Start()\n        if action == \"hide\":\n            view.HideElementsTemporary(ids)\n        elif action == \"isolate\":\n            view.IsolateElementsTemporary(ids)\n        else:\n            view.DisableTemporaryViewMode(DB.TemporaryViewMode.TemporaryHideIsolate)\n        tx.Commit()\n    except Exception:\n        try:\n            if tx.GetStatus() == DB.TransactionStatus.Started:\n                tx.RollBack()\n        except Exception:\n            pass\n        raise\n    finally:\n        tm.TransactionTaskDone()\n    return [action, target, ids.Count]\n\n\ndef main(in_values):\n    plan_raw, action, target = parse_inputs(in_values)\n    doc = DocumentManager.Instance.CurrentDBDocument\n    if doc is None:\n        raise ValueError(u\"当前没有打开的 Revit 文档；请先在 Revit 中打开项目工作副本\")\n    if doc.IsFamilyDocument:\n        raise ValueError(u\"当前是族文档；请在 Revit 项目（.rvt 工作副本）中运行\")\n\n    plan_path = resolve_path(plan_raw)\n    if action in (\"hide\", \"isolate\", \"reset\"):\n        if not plan_path:\n            # visibility only needs project_id; allow target-plan lookup failure message\n            raise ValueError(u\"请填写 plan.json 路径（用于读取 project_id）\")\n        plan = load_plan(plan_path)\n        if not isinstance(plan, dict) or not plan.get(\"project_id\"):\n            raise ValueError(u\"plan.json 缺少 project_id\")\n        result = action_view(doc, plan, action, target)\n        return [\n            u\"【EIMC.SKILL】视图模式已更新\",\n            u\"action=%s；target=%s；受影响元素=%d 个\" % (result[0], result[1], result[2]),\n        ]\n\n    if not plan_path:\n        raise ValueError(u\"请把 plan.json 的绝对路径填入第一个输入节点\")\n    if not os.path.exists(plan_path):\n        raise ValueError(u\"找不到 plan.json：%s\" % plan_path)\n\n    plan = load_plan(plan_path)\n    plan_errors = validate_plan(plan)\n    if plan_errors:\n        raise ValueError(u\"plan 校验失败：\\n- \" + u\"\\n- \".join(plan_errors))\n\n    project_id = to_text(plan[\"project_id\"])\n    existing = collect_tagged(doc, project_id)\n    resources, resource_errors = preflight_resources(doc, plan)\n\n    lines = []\n    if action == \"preview\":\n        lines.extend(action_preview(doc, plan, resources, len(existing), resource_errors))\n        return lines\n\n    if doc.IsReadOnly:\n        raise ValueError(u\"当前项目为只读；请另存工作副本后再写入\")\n    if resource_errors:\n        raise ValueError(u\"项目资源预检失败：\\n- \" + u\"\\n- \".join(resource_errors))\n    if action == \"build\" and existing:\n        raise ValueError(u\"已存在 %d 个本项目标记元素；请改用 replace（只删除本技能标记元素后重建）\" % len(existing))\n\n    stats = create_elements(doc, plan, action, resources)\n    lines.append(u\"【EIMC.SKILL】写入完成\")\n    lines.append(u\"项目=%s；action=%s；Revit=%s；文档=%s\" % (project_id, action, to_text(doc.Application.VersionNumber), to_text(doc.Title)))\n    lines.extend(format_plan_summary(plan))\n    lines.append(\n        u\"已创建：板 %d，真实洞口 %d，细部 DirectShape %d；删除旧标记元素 %d 个；总计校验 %d 个新元素存在\"\n        % (\n            stats[\"panels\"],\n            stats[\"openings\"],\n            stats[\"direct_shapes\"],\n            stats[\"deleted\"],\n            stats[\"created_total\"],\n        )\n    )\n    lines.append(u\"标记规则：注释以 %s|%s| 开头；可按板件号隐藏/隔离并安全 rebuild。\" % (APP_TAG, project_id))\n    lines.append(u\"请在三维视图核对类别、洞口、节点位置与碰撞；离线/脚本校验不等于结构设计或实机验收。\")\n    return lines\n\n\nif u\"IN\" in globals():\n    try:\n        OUT = main(IN)  # noqa: F821\n    except Exception as exc:  # noqa: BLE001 - Dynamo boundary must return report\n        OUT = [\n            u\"【EIMC.SKILL】未完成\",\n            to_text(exc),\n            to_text(traceback.format_exc()),\n        ]",
+      "VariableInputPorts": true,
+      "Id": "c0d534a515f7404487c907e674a8e060",
+      "Inputs": [
+        {
+          "Id": "5336e26d9b6f4d63a396ca6ca0a0578f",
+          "Name": "IN[0]",
+          "Description": "Input #0",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "c834f891214f4bf5ba2b15e190715965",
+          "Name": "IN[1]",
+          "Description": "Input #1",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "ec26ba7f960f4e458624de227baffcf7",
+          "Name": "IN[2]",
+          "Description": "Input #2",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "1ecc7caf07224d63b51f66184cdffcba",
+          "Name": "OUT",
+          "Description": "Result of the python script",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Runs an embedded IronPython script."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Watch, CoreNodeModels",
+      "NodeType": "ExtensionNode",
+      "Id": "bb6e377c08de4aecbd8199d04e87f27e",
+      "Inputs": [
+        {
+          "Id": "b3a414aeb1254009aeb98e2d57dce43f",
+          "Name": "",
+          "Description": "Node to evaluate.",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "ef59c4f6979e4957a6c1a6b99e9143a4",
+          "Name": "",
+          "Description": "Watch contents.",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Visualize the output of node."
+    }
+  ],
+  "Connectors": [
+    {
+      "Start": "9f351931ecef4b86b753f4f282d6584f",
+      "End": "5336e26d9b6f4d63a396ca6ca0a0578f",
+      "Id": "9fa39dfffe48432a81dfa5e532bd8cd7"
+    },
+    {
+      "Start": "b3cea65603f24ed5ae659e5a15b2cddc",
+      "End": "c834f891214f4bf5ba2b15e190715965",
+      "Id": "40bfd84c381245c9924ec262a3b6518b"
+    },
+    {
+      "Start": "ec1a7ba1f7f14a0f8ab743c0fb86fa46",
+      "End": "ec26ba7f960f4e458624de227baffcf7",
+      "Id": "63c7566cfd424dce891ad6a92183f8a0"
+    },
+    {
+      "Start": "1ecc7caf07224d63b51f66184cdffcba",
+      "End": "b3a414aeb1254009aeb98e2d57dce43f",
+      "Id": "7216c0259e3e49e39897c04b279a67da"
+    }
+  ],
+  "View": {
+    "Dynamo": {
+      "ScaleFactor": 1.0,
+      "HasRunWithoutCrash": false,
+      "IsVisibleInDynamoLibrary": true,
+      "Version": "2.10.0.0",
+      "RunType": "Manual",
+      "RunPeriod": "1000"
+    },
+    "Camera": {
+      "Name": "Background Preview",
+      "EyeX": -12.0,
+      "EyeY": 18.0,
+      "EyeZ": 42.0,
+      "LookX": 12.0,
+      "LookY": -14.0,
+      "LookZ": -48.0,
+      "UpX": 0.0,
+      "UpY": 1.0,
+      "UpZ": 0.0
+    },
+    "NodeViews": [
+      {
+        "ShowGeometry": true,
+        "Name": "plan.json 路径",
+        "Id": "70a5def8dbdd4122aa007303a07bceee",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "X": 40.0,
+        "Y": 80.0
+      },
+      {
+        "ShowGeometry": true,
+        "Name": "动作 action",
+        "Id": "809f4d849c084b53b680e19b46f75fee",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "X": 40.0,
+        "Y": 230.0
+      },
+      {
+        "ShowGeometry": true,
+        "Name": "目标板件 target",
+        "Id": "bf88724401f9497fb692e2283355b3e5",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "X": 40.0,
+        "Y": 380.0
+      },
+      {
+        "ShowGeometry": true,
+        "Name": "Python Script",
+        "Id": "c0d534a515f7404487c907e674a8e060",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "X": 560.0,
+        "Y": 140.0
+      },
+      {
+        "ShowGeometry": true,
+        "Name": "Watch",
+        "Id": "bb6e377c08de4aecbd8199d04e87f27e",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "X": 1000.0,
+        "Y": 140.0
+      }
+    ],
+    "Annotations": [],
+    "X": 0.0,
+    "Y": 0.0,
+    "Zoom": 1.0
+  }
+}

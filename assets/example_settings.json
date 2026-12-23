@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "project_id": "M04",
+  "origin_mm": [0, 0, 0],
+  "box_mm": {
+    "length": 5700,
+    "width": 3900,
+    "height": 3000,
+    "wall": 200,
+    "bottom": 160,
+    "roof": 150
+  },
+  "assembly": {
+    "joint_scheme": "long_wall_full",
+    "panel_offsets_mm": {}
+  },
+  "openings": [
+    {
+      "id": "D01",
+      "type": "door",
+      "panel": "P03",
+      "u_mm": -1600,
+      "width_mm": 900,
+      "sill_mm": 0,
+      "height_mm": 2100
+    },
+    {
+      "id": "W01",
+      "type": "window",
+      "panel": "P03",
+      "u_mm": 1500,
+      "width_mm": 1200,
+      "sill_mm": 1100,
+      "height_mm": 900
+    },
+    {
+      "id": "W02",
+      "type": "window",
+      "panel": "P04",
+      "u_mm": 0,
+      "width_mm": 1200,
+      "sill_mm": 900,
+      "height_mm": 900
+    }
+  ],
+  "vertical_defaults_mm": {
+    "duct_outer_d": 100,
+    "duct_inner_d": 80,
+    "sleeve_outer_d": 70,
+    "sleeve_inner_d": 34,
+    "sleeve_length": 350,
+    "starter_bar_d": 20,
+    "starter_bar_bottom": 0,
+    "starter_bar_top": 320,
+    "top_plate": [180, 130, 12],
+    "bottom_guide": [160, 110, 12],
+    "edge_margin": 30
+  },
+  "vertical_joints": [
+    {"id": "VJ-01", "panel": "P03", "u_mm": -2700},
+    {"id": "VJ-02", "panel": "P04", "u_mm": -2700}
+  ],
+  "horizontal_defaults_mm": {
+    "edge_offset": 150,
+    "u_width": 80,
+    "u_depth": 80,
+    "steel_t": 8,
+    "pbl_hole_d": 40,
+    "pbl_bar_d": 16,
+    "hole_pitch": 150,
+    "pbl_end_offset": 100,
+    "end_margin": 20
+  },
+  "horizontal_joints": [
+    {"id": "HJ-01", "panel": "P03", "end": "max"}
+  ],
+  "mep_defaults_mm": {
+    "fit_clearance": 10,
+    "sleeve_wall": 5,
+    "cut_clearance": 10,
+    "projection": 20,
+    "edge_margin": 30
+  },
+  "mep_sleeves": [
+    {
+      "id": "MS-01",
+      "host": "P03",
+      "system": "给水",
+      "u_mm": 0,
+      "sill_mm": 600,
+      "pipe_od": 60
+    },
+    {
+      "id": "MS-02",
+      "host": "P02",
+      "system": "排水",
+      "x_mm": 1200,
+      "y_mm": 900,
+      "pipe_od": 110
+    }
+  ],
+  "embedded_parts": [
+    {
+      "id": "EP-01",
+      "host": "P04",
+      "shape": "box",
+      "category": "other",
+      "lo_mm": [2100, 1830, 1300],
+      "hi_mm": [2400, 1900, 1600],
+      "note": "示例：预留预埋钢板"
+    }
+  ]
+}

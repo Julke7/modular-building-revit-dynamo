@@ -1,0 +1,253 @@
+{
+  "Uuid": "d3b25a07-3917-42d6-990a-ed378d2e5f64",
+  "IsCustomNode": false,
+  "Description": "EI-MC modular box writer. Inputs: plan.json path, action, target panel. Run preview first; no Revit calls in preview.",
+  "Name": "EIMC_Box_Write_2022",
+  "ElementResolver": {
+    "ResolutionMap": {}
+  },
+  "Inputs": [],
+  "Outputs": [],
+  "Dependencies": [],
+  "Bindings": [],
+  "Nodes": [
+    {
+      "ConcreteType": "CoreNodeModels.Input.StringInput, CoreNodeModels",
+      "NodeType": "StringInputNode",
+      "InputValue": "",
+      "Id": "70a5def8dbdd4122aa007303a07bceee",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "9f351931ecef4b86b753f4f282d6584f",
+          "Name": "",
+          "Description": "String",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Creates a string."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.StringInput, CoreNodeModels",
+      "NodeType": "StringInputNode",
+      "InputValue": "preview",
+      "Id": "809f4d849c084b53b680e19b46f75fee",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "b3cea65603f24ed5ae659e5a15b2cddc",
+          "Name": "",
+          "Description": "String",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Creates a string."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.StringInput, CoreNodeModels",
+      "NodeType": "StringInputNode",
+      "InputValue": "P03",
+      "Id": "bf88724401f9497fb692e2283355b3e5",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "ec1a7ba1f7f14a0f8ab743c0fb86fa46",
+          "Name": "",
+          "Description": "String",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Creates a string."
+    },
+    {
+      "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels",
+      "NodeType": "PythonScriptNode",
+      "Code": "# __EIMC_WRITER_CODE__",
+      "VariableInputPorts": true,
+      "Id": "c0d534a515f7404487c907e674a8e060",
+      "Inputs": [
+        {
+          "Id": "5336e26d9b6f4d63a396ca6ca0a0578f",
+          "Name": "IN[0]",
+          "Description": "Input #0",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "c834f891214f4bf5ba2b15e190715965",
+          "Name": "IN[1]",
+          "Description": "Input #1",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "ec26ba7f960f4e458624de227baffcf7",
+          "Name": "IN[2]",
+          "Description": "Input #2",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "1ecc7caf07224d63b51f66184cdffcba",
+          "Name": "OUT",
+          "Description": "Result of the python script",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Runs an embedded IronPython script."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Watch, CoreNodeModels",
+      "NodeType": "ExtensionNode",
+      "Id": "bb6e377c08de4aecbd8199d04e87f27e",
+      "Inputs": [
+        {
+          "Id": "b3a414aeb1254009aeb98e2d57dce43f",
+          "Name": "",
+          "Description": "Node to evaluate.",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "ef59c4f6979e4957a6c1a6b99e9143a4",
+          "Name": "",
+          "Description": "Watch contents.",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Visualize the output of node."
+    }
+  ],
+  "Connectors": [
+    {
+      "Start": "9f351931ecef4b86b753f4f282d6584f",
+      "End": "5336e26d9b6f4d63a396ca6ca0a0578f",
+      "Id": "9fa39dfffe48432a81dfa5e532bd8cd7"
+    },
+    {
+      "Start": "b3cea65603f24ed5ae659e5a15b2cddc",
+      "End": "c834f891214f4bf5ba2b15e190715965",
+      "Id": "40bfd84c381245c9924ec262a3b6518b"
+    },
+    {
+      "Start": "ec1a7ba1f7f14a0f8ab743c0fb86fa46",
+      "End": "ec26ba7f960f4e458624de227baffcf7",
+      "Id": "63c7566cfd424dce891ad6a92183f8a0"
+    },
+    {
+      "Start": "1ecc7caf07224d63b51f66184cdffcba",
+      "End": "b3a414aeb1254009aeb98e2d57dce43f",
+      "Id": "7216c0259e3e49e39897c04b279a67da"
+    }
+  ],
+  "View": {
+    "Dynamo": {
+      "ScaleFactor": 1.0,
+      "HasRunWithoutCrash": false,
+      "IsVisibleInDynamoLibrary": true,
+      "Version": "2.10.0.0",
+      "RunType": "Manual",
+      "RunPeriod": "1000"
+    },
+    "Camera": {
+      "Name": "Background Preview",
+      "EyeX": -12.0,
+      "EyeY": 18.0,
+      "EyeZ": 42.0,
+      "LookX": 12.0,
+      "LookY": -14.0,
+      "LookZ": -48.0,
+      "UpX": 0.0,
+      "UpY": 1.0,
+      "UpZ": 0.0
+    },
+    "NodeViews": [
+      {
+        "ShowGeometry": true,
+        "Name": "plan.json 路径",
+        "Id": "70a5def8dbdd4122aa007303a07bceee",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "X": 40.0,
+        "Y": 80.0
+      },
+      {
+        "ShowGeometry": true,
+        "Name": "动作 action",
+        "Id": "809f4d849c084b53b680e19b46f75fee",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "X": 40.0,
+        "Y": 230.0
+      },
+      {
+        "ShowGeometry": true,
+        "Name": "目标板件 target",
+        "Id": "bf88724401f9497fb692e2283355b3e5",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "X": 40.0,
+        "Y": 380.0
+      },
+      {
+        "ShowGeometry": true,
+        "Name": "Python Script",
+        "Id": "c0d534a515f7404487c907e674a8e060",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "X": 560.0,
+        "Y": 140.0
+      },
+      {
+        "ShowGeometry": true,
+        "Name": "Watch",
+        "Id": "bb6e377c08de4aecbd8199d04e87f27e",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "X": 1000.0,
+        "Y": 140.0
+      }
+    ],
+    "Annotations": [],
+    "X": 0.0,
+    "Y": 0.0,
+    "Zoom": 1.0
+  }
+}

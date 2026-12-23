@@ -1,0 +1,25 @@
+<Workspace Version="1.3.3.4111" X="124.978802312891" Y="92.7212990906667" zoom="0.594075971911661" ScaleFactor="1" Name="Home" Description="EI-MC modular box writer for Dynamo 1.3.3 / Revit 2019+; Manual run. Inputs via Code Block: {action, plan_json_path, target_panel}." RunType="Manual" RunPeriod="1000" HasRunWithoutCrash="False">
+  <NamespaceResolutionMap />
+  <Elements>
+    <Dynamo.Graph.Nodes.CodeBlockNodeModel guid="79998792-f5ed-4ee7-b79a-bb9491d37113" type="Dynamo.Graph.Nodes.CodeBlockNodeModel" nickname="Code Block" x="20" y="150" isVisible="true" isUpstreamVisible="true" lacing="Disabled" isSelectedInput="False" IsFrozen="false" isPinned="false" CodeText="{&quot;preview&quot;,&quot;&quot;,&quot;P03&quot;};" ShouldFocus="false" />
+    <PythonNodeModels.PythonNode guid="e4fb7177-2b75-4de5-a45f-2c2bbb6be02a" type="PythonNodeModels.PythonNode" nickname="Python Script" x="710" y="150" isVisible="true" isUpstreamVisible="true" lacing="Disabled" isSelectedInput="False" IsFrozen="false" isPinned="false" inputcount="1">
+      <PortInfo index="0" default="False" />
+      <Script># __EIMC_WRITER_CODE__</Script>
+    </PythonNodeModels.PythonNode>
+    <CoreNodeModels.Watch guid="01f6140a-7b06-4f35-8212-561e917dface" type="CoreNodeModels.Watch" nickname="Watch" x="970" y="150" isVisible="true" isUpstreamVisible="true" lacing="Disabled" isSelectedInput="False" IsFrozen="false" isPinned="false">
+      <PortInfo index="0" default="False" />
+    </CoreNodeModels.Watch>
+  </Elements>
+  <Connectors>
+    <Dynamo.Graph.Connectors.ConnectorModel start="79998792-f5ed-4ee7-b79a-bb9491d37113" start_index="0" end="e4fb7177-2b75-4de5-a45f-2c2bbb6be02a" end_index="0" portType="0" />
+    <Dynamo.Graph.Connectors.ConnectorModel start="e4fb7177-2b75-4de5-a45f-2c2bbb6be02a" start_index="0" end="01f6140a-7b06-4f35-8212-561e917dface" end_index="0" portType="0" />
+  </Connectors>
+  <Notes>
+    <Dynamo.Graph.Notes.NoteModel guid="3f90f29f-c08e-46de-89cd-a8375696d43e" text="EI-MC 模块化箱体写入器（Manual）。Code Block 格式：{动作, plan.json路径, 目标板件}；动作=preview/build/replace/hide/isolate/reset。首次必须 preview；写入前先另存 RVT 工作副本。" x="20" y="20" />
+  </Notes>
+  <Annotations />
+  <Presets />
+  <Cameras>
+    <Camera Name="背景预览" eyeX="-16.9655132293701" eyeY="24.3415775299072" eyeZ="50.6494331359863" lookX="12.4441041946411" lookY="-13.0110654830933" lookZ="-58.5449066162109" upX="-0.0812375694513321" upY="0.920504868030548" upZ="0.382192701101303" />
+  </Cameras>
+</Workspace>
